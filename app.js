@@ -498,6 +498,15 @@ main.addEventListener('change', e => { const t = e.target, d = t.dataset, u = U(
   if ('rar' in d) { E.applyRarity(u, +t.value); return go(); } if ('ele' in d) { E.applyElement(u, +t.value); return go(); } if (d.dmg !== undefined) { const x = C.damage[+t.value]; if (x && t.value !== '') { const s = u.supers[+d.dmg].set; s.increase_rate = x[1]; s.lv_bonus = x[2]; s.description = /Causes [\w-]+ damage/i.test(s.description || '') ? s.description.replace(/auses [\w-]+ damage/i, `auses ${x[0]} damage`) : `Causes ${x[0]} damage to enemy`; } return go(); }
   if (d.p) { commit(); if ('re' in d || t.type === 'checkbox' || ui.tab === 'sql') render(); } });
 main.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; const was = !!ui.open[k]; ui.open[k] = e.target.open ? 1 : 0; if ('lazy' in e.target.dataset && e.target.open && !was) { ui.just = k; render(); ui.just = 0; } }, true);
+// the whole passive text keeps one height and scrolls inside, so the icons above it stay in sight; drag its corner to resize, the size is remembered
+const DH = 'dokkan-desire-text-height';
+const fitDesc = () => { for (const d of main.querySelectorAll('.ds.passive')) { const t = d.querySelector('textarea'), pw = d.querySelector('.pv'), f = d.querySelector('.f'); if (!t || !pw || t.dataset.fit) continue; t.dataset.fit = '1';
+  let sv = 0; try { sv = Number(localStorage.getItem(DH)) || 0; } catch { /* not kept here */ }
+  t.style.height = `${Math.round(Math.max(180, Math.min(sv || innerHeight - 330, innerHeight - 140)))}px`;
+  const sync = () => { pw.style.maxHeight = `${f.offsetHeight}px`; }; sync();
+  new ResizeObserver(() => { sync(); if (t.dataset.user && t.isConnected && t.offsetHeight >= 180) try { localStorage.setItem(DH, String(Math.round(t.offsetHeight))); } catch { /* not kept here */ } }).observe(t);
+  t.addEventListener('pointerdown', () => { t.dataset.user = '1'; }); } };
+new MutationObserver(fitDesc).observe(main, { childList: true, subtree: true });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { const k = e.key.toLowerCase(); if (k === 'z') { e.preventDefault(); e.shiftKey ? A.redo() : A.undo(); } if (k === 'y') { e.preventDefault(); A.redo(); } } });
 const file = (s, f) => { $(s).onchange = async e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) f(l); }; };
 file('#fdb', l => readDb(l[0])); file('#fsql', async l => impPatch(await l[0].text())); file('#fjson', async l => openJson(await l[0].text()));
