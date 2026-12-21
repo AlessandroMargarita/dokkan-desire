@@ -184,6 +184,25 @@
     for (let j = 1; j <= n; j++) { let s = -sp, r = [-1e18, j - 1]; for (let i = j - 1; i >= 0; i--) { s += W[i] + sp; if (s > K.max && i < j - 1) break; const c = best[i][0] + (j < n ? g[j - 1] - K.lam * ((s - K.mu) / K.sd) ** 2 / 2 : 0); if (c > r[0]) r = [c, i]; } best[j] = r; }
     const o = []; for (let j = n; j > 0; j = best[j][1]) o.unshift(ws.slice(best[j][1], j).join(' ')); return o;
   };
+  // wording as the game writes it: the small slips Auto format fixes on every line (checked against every official passive: none of them changes)
+  const FIX = [
+    [/\bki\b/gi, 'Ki'], [/\batk\b/gi, 'ATK'], [/\bdef\b/gi, 'DEF'], [/\bhp\b/gi, 'HP'],
+    [/\bultra super attacks?\b/gi, m => /s$/i.test(m) ? 'Ultra Super Attacks' : 'Ultra Super Attack'], [/\bsuper attacks?\b/gi, m => /s$/i.test(m) ? 'Super Attacks' : 'Super Attack'], [/\bactive skill\b/gi, 'Active Skill'],
+    [/\brainbow ki spheres?\b/gi, m => /s$/i.test(m) ? 'Rainbow Ki Spheres' : 'Rainbow Ki Sphere'], [/\bki spheres?\b/gi, m => /s$/i.test(m) ? 'Ki Spheres' : 'Ki Sphere'], [/\b(super|extreme) class\b/gi, (m, a) => a[0].toUpperCase() + a.slice(1).toLowerCase() + ' Class'],
+    [/"\s*category\b/gi, '" Category'], [/\bbasic effect\(s\)/gi, 'Basic effect(s)'], [/\bturns? ?\( ?s ?\)/gi, 'turn(s)'],
+    [/\bKi ?\+ ?(\d)/g, 'Ki +$1'], [/\bKi ?- ?(\d)/g, 'Ki -$1'], [/(\d) +%/g, '$1%'], [/\bATK ?& ?DEF\b/g, 'ATK & DEF'], [/ +([,.;])/g, '$1'],
+    [/\b(ATK & DEF|ATK|DEF|HP)( & DEF)? ?\+ ?(\d+%)(?=\{passiveImg:(?:up_g|down_y|down_r)\})/g, '$1$2 $3'],
+    [/\b([Dd])amage reduction(?! rate)( \d+%)/g, '$1amage reduction rate$2'], [/\bDR ?(\d+%)/g, 'Damage reduction rate $1'],
+    [/\badditional attack (?:with|which has|that has) (?:an? )?(high|great|medium) chance (?:of|to) (?:be|being|become|becoming) (?:an? )?Super Attack/gi, 'additional attack that has a $1 chance of becoming a Super Attack'],
+    [/\ban (high|great|medium|huge|low) chance\b/gi, 'a $1 chance'], [/\ba additional\b/g, 'an additional'],
+    [/\b(?:critical hit chance|crit(?:ical)? chance|chance of (?:a )?crit(?:ical hit)?)( \d+%)/gi, 'chance of performing a critical hit$1'],
+    [/\b(?:evasion|dodge) chance( \d+%)/gi, "chance of evading enemy's attack$1"],
+    [/(\{passiveImg:(?:up_g|down_y|down_r)\})(?=[A-Za-z(])/g, '$1 ']];
+  const TOK = /\{passiveImg:\w+\}/g;
+  E.tidy = line => { let t = line; for (const [a, b] of FIX) t = t.replace(a, b);
+    // the text after a bullet and its icons starts with a capital
+    t = t.replace(/^((?:- )?(?:\{passiveImg:(?:once|forever)\})*)([a-z])/, (m, a, c) => a + c.toUpperCase());
+    return t.replace(/ {2,}/g, ' '); };
   // Auto format: joins broken lines, tidies headers, bullets and spaces, then breaks lines like the game does
   E.format = (text, kind) => {
     const t = String(text || '').replace(/\r\n?/g, '\n').replace(/[ \t]/g, ' ').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\{\s*passiveImg\s*:\s*(\w+)\s*\}/gi, '{passiveImg:$1}').replace(/ +(\{passiveImg:(?:up_g|down_y|down_r)\})/g, '$1');
@@ -198,7 +217,7 @@
       if (cur) cur.t += ' ' + l; else cur = { k: '', t: l };
     });
     push();
-    return out.map(x => { const v = x.t.replace(/\s+/g, ' ').trim(); return E.lines(x.k === '*' ? `*${v}*` : x.k ? '- ' + v : v, 'passive').join('\n'); }).join('\n');
+    E.lastFixes = 0; return out.map(x => { const v0 = x.t.replace(/\s+/g, ' ').trim(), v = E.tidy(v0); if (v !== v0) E.lastFixes++; return E.lines(x.k === '*' ? `*${v}*` : x.k ? '- ' + v : v, 'passive').join('\n'); }).join('\n');
   };
   E.leaderText = (o, nm) => {
     const st = statTxt(o.hp, o.atk, o.def), simple = !/ and .* and |^HP \+/.test(st);

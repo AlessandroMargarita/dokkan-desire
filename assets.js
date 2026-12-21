@@ -73,7 +73,11 @@
       const x = k === 't' ? await loose(`character/thumb/${n}`) || await inside(`character/thumb/card_${i}_thumb.cpk`, n) : await loose(`character/card/${i}/${n}`) || await inside(`character/card/${i}.cpk`, n); if (x) return x;
     } return null; };
   const pump = () => { while (busy < 6 && queue.length) { const j = queue.shift(); busy++; j().finally(() => { busy--; pump(); }); } };
-  A.blob = async key => { const k = !window.DESK || key[0] === 'D'; if (k) { const c = await getC(key); if (c) return c; } if (!A.src) return null; const b = await find(key); if (b && k) putC(key, b); return b; };
+  // the person's own pictures for a card (X:kind:id): shown before the game's art, kept on this device
+  const mineKey = (k, id) => `X:${k}:${id}`;
+  A.mine = (k, id) => getC(mineKey(k, id));
+  A.setMine = async (k, id, b) => { await (b ? putC(mineKey(k, id), b) : store('readwrite', o => o.delete(mineKey(k, id)))); for (const x of [...mem.keys()]) if (x === mineKey(k, id) || (x[1] === ':' && x.slice(2).split('|').includes(String(id)))) mem.delete(x); };
+  A.blob = async key => { if (key[0] === 'X') return getC(key); if (/^[bept]:/.test(key)) for (const id of key.slice(2).split('|')) { const c = id && await getC(mineKey(key[0], id)); if (c) return c; } const k = !window.DESK || key[0] === 'D'; if (k) { const c = await getC(key); if (c) return c; } if (!A.src) return null; const b = await find(key); if (b && k) putC(key, b); return b; };
   A.url = key => { if (!mem.has(key)) mem.set(key, new Promise(ok => { queue.push(async () => { let u = null; try { const b = await A.blob(key); u = b ? URL.createObjectURL(b) : null; } catch (e) { console.warn(e); } if (!u) mem.delete(key); ok(u); }); pump(); })); return mem.get(key); };
   const put = async el => { const k = el.dataset.im, u = await A.url(k); if (el.dataset.im !== k) return; if (u) { el.style.backgroundImage = `url(${u})`; el.classList.add('in1'); } if (u) for (const q of ['.art', '.tilt', '.th', '.cl', '#kj']) { const p = el.closest(q); if (p) p.classList.add('got'); } };
   const io = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); put(x.target); } }), { rootMargin: '160px' });
